@@ -1,191 +1,141 @@
-<p align="center">
-  <img src="images/logo.png" alt="MAESTRO Logo" width="200"/>
-</p>
+# Open Maestro Notebook
 
-# MAESTRO: Your Self-Hosted AI Research Assistant
+A unified AI research and knowledge management platform, combining the power of [Open Notebook](https://github.com/lfnovo/open-notebook) and [Maestro](https://github.com/yourusername/maestro) into a single, self-hosted solution.
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![Version](https://img.shields.io/badge/Version-0.1.10--alpha-green.svg)](https://github.com/murtaza-nasir/maestro.git)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://hub.docker.com/r/murtaza-nasir/maestro)
-[![Documentation](https://img.shields.io/badge/Docs-Available-brightgreen.svg)](https://murtaza-nasir.github.io/maestro/)
+## What Is This?
 
-> **Version 0.1.10-alpha (Oct 12, 2025) - Azure OpenAI & Configuration Improvements**
->
-> - **Azure OpenAI Support**: Support for Azure OpenAI including GPT-5 models with automatic parameter handling
-> - **Manual Model Entry**: New toggle to bypass automatic model fetching for providers like Azure that don't support `/models` endpoint
-> - **Improved Error Handling**: Fixed 401 errors from external providers no longer logging users out
-> - **Settings Fixes**: Mission settings now persist correctly across server restarts with proper priority handling
-> - **UX Improvements**: Disabled autocomplete on API key fields to prevent browser autofill issues 
+**Open Maestro Notebook** merges two complementary AI-powered tools:
 
-MAESTRO is an AI-powered research platform you can host on your own hardware. It's designed to manage complex research tasks from start to finish in a collaborative research environment. Plan your research, let AI agents carry it out, and watch as they generate detailed reports based on your documents and sources from the web.
+### Open Notebook
+A privacy-focused alternative to Google's Notebook LM. Manage multi-modal content (PDFs, audio, video, web pages), generate intelligent notes, chat with AI models, search semantically, and produce professional podcasts --- all with full control over your data and choice of 18+ AI providers.
 
-## Documentation
+- **Tech Stack**: Next.js 16 (React 19) frontend, FastAPI backend, SurrealDB database
+- **Key Features**: Multi-modal content ingestion, semantic search, AI chat, podcast generation, multi-language UI
 
-**[View Full Documentation](https://murtaza-nasir.github.io/maestro/)**
+### Maestro
+A self-hosted AI research assistant with multi-agent orchestration. Conducts autonomous research through planning, execution, reflection, and writing phases, with real-time visibility into agent decision-making.
 
-- **[Quick Start](https://murtaza-nasir.github.io/maestro/getting-started/quickstart/)** - Get up and running in minutes
-- **[Installation](https://murtaza-nasir.github.io/maestro/getting-started/installation/)** - Platform-specific setup
-- **[Configuration](https://murtaza-nasir.github.io/maestro/getting-started/configuration/overview/)** - AI providers and settings
-- **[User Guide](https://murtaza-nasir.github.io/maestro/user-guide/)** - Complete feature guide
-- **[Example Reports](https://murtaza-nasir.github.io/maestro/example-reports/)** - Sample outputs from various models
-- **[Troubleshooting](https://murtaza-nasir.github.io/maestro/troubleshooting/)** - Common issues and solutions
+- **Tech Stack**: React/Vite frontend, FastAPI backend, PostgreSQL + pgvector database
+- **Key Features**: Multi-agent research missions, document management with RAG, collaborative writing, web search integration
 
-## Screenshots
+## Combined Capabilities
 
-<p align="center">
-  <img src="docs/assets/images/research-report-main.png" alt="Research Report" width="700"/>
-</p>
+| Capability | Open Notebook | Maestro | Combined |
+|---|---|---|---|
+| Content Ingestion (PDF, audio, video, web) | Yes | Yes | Yes |
+| Semantic Search | Yes (SurrealDB vectors) | Yes (pgvector) | Both engines |
+| AI Chat | Yes | Yes | Yes |
+| Multi-Provider AI (18+ providers) | Yes | Yes | Yes |
+| Podcast Generation | Yes | --- | Yes |
+| Multi-Agent Research Missions | --- | Yes | Yes |
+| Collaborative Writing Assistant | --- | Yes | Yes |
+| Real-time Agent Activity Monitoring | --- | Yes | Yes |
+| Multi-language UI | Yes | --- | Yes |
+| GPU Acceleration | --- | Yes | Yes |
 
-<details>
-  <summary><strong>Document Library</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/01-document-library.png" alt="Document Library" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Document Groups</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/02-document-groups.png" alt="Document Groups" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Mission Settings</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/03-mission-settings.png" alt="Mission Settings" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Chat Interface</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/04-chat-with-docs.png" alt="Chat with Documents" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Writing Assistant</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/05-writing-assistant.png" alt="Writing Assistant" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Research Transparency</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/06-research-transparency.png" alt="Research Transparency" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>AI-Generated Notes</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/07-automated-notes.png" alt="Automated Notes" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Mission Tracking</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/08-mission-tracking.png" alt="Mission Tracking" width="700"/>
-  </p>
-</details>
-
-<details>
-  <summary><strong>Agent Reflection</strong></summary>
-  <br>
-  <p align="center">
-    <img src="images/09-agent-reflection.png" alt="Agent Reflection" width="700"/>
-  </p>
-</details>
-
-## Getting Started
+## Quick Start
 
 ### Prerequisites
-- Docker and Docker Compose (v2.0+)
-- 16GB RAM minimum (32GB recommended)
-- 30GB free disk space
-- API keys for at least one AI provider
+- Docker and Docker Compose
+- At least one AI provider API key (OpenAI, Anthropic, Google, etc.)
 
-### Quick Start
+### 1. Clone and Configure
 
 ```bash
-# Clone and setup
-git clone https://github.com/murtaza-nasir/maestro.git
-cd maestro
-./setup-env.sh    # Linux/macOS
-# or
-.\setup-env.ps1   # Windows PowerShell
-
-# Start services
-docker compose up -d
-
-# Monitor startup (takes 5-10 minutes first time)
-docker compose logs -f maestro-backend
+git clone https://github.com/dms-killa/open-notebook.git open-maestro-notebook
+cd open-maestro-notebook
+cp .env.example .env
+# Edit .env with your settings
 ```
 
-Access at **http://localhost** • Default: `admin` / `pass found in .env`
+### 2. Start All Services
 
-For detailed installation instructions, see the [Installation Guide](https://murtaza-nasir.github.io/maestro/getting-started/installation/).
+```bash
+# Start everything (Open Notebook + Maestro)
+docker compose up -d
+
+# Or start only one project:
+docker compose --profile notebook up -d    # Open Notebook only
+docker compose --profile maestro up -d     # Maestro only
+```
+
+### 3. Access the Applications
+
+| Service | URL | Description |
+|---|---|---|
+| Open Notebook UI | http://localhost:8502 | Notebook, sources, chat, podcasts |
+| Open Notebook API | http://localhost:5055 | REST API + Swagger docs |
+| Maestro | http://localhost:8080 | Research missions, documents, writing |
+| SurrealDB | http://localhost:8000 | Open Notebook database |
+| PostgreSQL | http://localhost:5432 | Maestro database |
+
+## Project Structure
+
+```
+open-maestro-notebook/
+├── open-notebook/          # Open Notebook project
+│   ├── api/                # FastAPI REST API
+│   ├── open_notebook/      # Core Python package
+│   ├── frontend/           # Next.js web UI
+│   ├── docs/               # Documentation
+│   ├── Dockerfile          # Container image
+│   └── ...
+├── maestro/                # Maestro project
+│   ├── maestro_backend/    # FastAPI backend + AI researcher
+│   ├── maestro_frontend/   # React/Vite web UI
+│   ├── nginx/              # Reverse proxy
+│   ├── init-db/            # Database initialization
+│   ├── docs/               # Documentation
+│   └── ...
+├── docker-compose.yml      # Unified service orchestration
+├── Makefile                # Common commands
+├── .env.example            # Combined environment config
+├── CLAUDE.md               # Architecture guide
+└── README.md               # This file
+```
 
 ## Configuration
 
-- **CPU Mode**: Use `docker compose -f docker-compose.cpu.yml up -d`
-- **GPU Support**: Automatic detection on Linux/Windows with NVIDIA GPUs
-- **Network Access**: Configure via setup script options
+Copy `.env.example` to `.env` and configure:
 
-For troubleshooting and advanced configuration, see the [documentation](https://murtaza-nasir.github.io/maestro/).
+- **Shared**: AI provider API keys, timezone
+- **Open Notebook**: SurrealDB credentials, encryption key
+- **Maestro**: PostgreSQL credentials, JWT secret, GPU settings
 
-## Recent Releases
+See each project's documentation for detailed configuration:
+- [Open Notebook Configuration](open-notebook/CONFIGURATION.md)
+- [Maestro Documentation](maestro/docs/)
 
-### Version 0.1.10-alpha (October 12, 2025)
-**Azure OpenAI & Configuration Improvements**
-- Azure OpenAI support including GPT-5 models with automatic parameter handling
-- Manual model entry toggle for providers without `/models` endpoint support
-- Fixed 401 errors from external providers no longer logging users out
-- Mission settings now persist correctly across server restarts
-- Disabled autocomplete on API key fields to prevent browser autofill issues
+## Development
 
-### Version 0.1.9-alpha (October 3, 2025)
-**Stability & Security Update**
-- Fixed mission pause/resume with proper checkpoint handling
-- Replaced passlib with maintained libpass fork
-- Resolved Round/Pass counter and activity log persistence issues
-- Fixed bcrypt compatibility for authentication
+```bash
+# Run Open Notebook in dev mode
+cd open-notebook && make dev
 
-### Version 0.1.8-alpha (September 26, 2025)
-**Mission Resilience & Document Intelligence Update**
-- Intelligent mission resume with complete checkpoint preservation
-- arXiv paper fetcher for direct academic paper processing
-- Writing phase resume support
-- Document reprocessing and re-embedding capabilities
-- Fixed progress indicators for accurate research tracking
+# Run Maestro backend
+cd maestro/maestro_backend && pip install -r requirements.txt && uvicorn main:app --reload
 
-## Core Features
+# Run Maestro frontend
+cd maestro/maestro_frontend && npm install && npm run dev
+```
 
-- **Multi-Agent Research System**: Planning, Research, Reflection, and Writing agents working in concert
-- **Advanced RAG Pipeline**: Dual BGE-M3 embeddings with PostgreSQL + pgvector
-- **Document Management**: PDF, Word, and Markdown support with semantic search
-- **Web Integration**: Multiple search providers (Tavily, LinkUp, Jina, SearXNG)
-- **Self-Hosted**: Complete control over your data and infrastructure
-- **Local LLM Support**: OpenAI-compatible API for running your own models
+## Architecture
+
+Both projects share a similar three-tier architecture but use different technology choices:
+
+```
+                    Open Notebook                      Maestro
+                    ─────────────                      ───────
+Frontend:           Next.js 16 (React 19)              React 19 + Vite
+API:                FastAPI                            FastAPI
+Database:           SurrealDB (graph + vectors)        PostgreSQL + pgvector
+AI Orchestration:   LangGraph + Esperanto              Custom multi-agent system
+Search:             SurrealDB vector search            pgvector + BGE-M3 embeddings
+```
 
 ## License
 
-This project is **dual-licensed**:
+- **Open Notebook**: MIT License
+- **Maestro**: AGPL v3 License
 
-1.  **GNU Affero General Public License v3.0 (AGPLv3)**: MAESTRO is offered under the AGPLv3 as its open-source license.
-2.  **Commercial License**: For users or organizations who cannot comply with the AGPLv3, a separate commercial license is available. Please contact the maintainers for more details.
-
-## Contributing
-
-Feedback, bug reports, and feature suggestions are highly valuable. Please feel free to open an Issue on the GitHub repository.
+See individual project LICENSE files for details.

@@ -1,57 +1,110 @@
+# Open Maestro Notebook - Unified Docker Compose
+# Start all services: docker compose up -d
+# Start only Open Notebook: docker compose --profile notebook up -d
+# Start only Maestro: docker compose --profile maestro up -d
+
 services:
-  # PostgreSQL database for document management
-  postgres:
+  # ===========================================================================
+  # OPEN NOTEBOOK SERVICES
+  # ===========================================================================
+
+  surrealdb:
+    image: surrealdb/surrealdb:v2
+    container_name: omn-surrealdb
+    command: start --log info --user root --pass root rocksdb:/mydata/mydatabase.db
+    user: root
+    ports:
+      - "${SURREAL_PORT:-8000}:8000"
+    volumes:
+      - ./data/surreal:/mydata
+    environment:
+      - SURREAL_EXPERIMENTAL_GRAPHQL=true
+    restart: always
+    pull_policy: always
+    profiles: ["notebook"]
+    networks:
+      - omn-network
+
+  open-notebook:
+    image: lfnovo/open_notebook:v1-latest
+    container_name: omn-notebook
+    ports:
+      - "${NOTEBOOK_UI_PORT:-8502}:8502"
+      - "${NOTEBOOK_API_PORT:-5055}:5055"
+    environment:
+      - OPEN_NOTEBOOK_ENCRYPTION_KEY=${OPEN_NOTEBOOK_ENCRYPTION_KEY:-change-me-to-a-secret-string}
+      - SURREAL_URL=ws://surrealdb:8000/rpc
+      - SURREAL_USER=${SURREAL_USER:-root}
+      - SURREAL_PASSWORD=${SURREAL_PASSWORD:-root}
+      - SURREAL_NAMESPACE=${SURREAL_NAMESPACE:-open_notebook}
+      - SURREAL_DATABASE=${SURREAL_DATABASE:-open_notebook}
+    volumes:
+      - ./data/notebook:/app/data
+    depends_on:
+      - surrealdb
+    restart: always
+    pull_policy: always
+    profiles: ["notebook"]
+    networks:
+      - omn-network
+
+  # ===========================================================================
+  # MAESTRO SERVICES
+  # ===========================================================================
+
+  maestro-postgres:
     image: pgvector/pgvector:pg15
-    container_name: maestro-postgres
+    container_name: omn-maestro-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-maestro_db}
       POSTGRES_USER: ${POSTGRES_USER:-maestro_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-maestro_password}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
+      - maestro-postgres-data:/var/lib/postgresql/data
+      - ./maestro/init-db:/docker-entrypoint-initdb.d
     ports:
-      - "5432:5432"
-    networks:
-      - maestro-network
+      - "${POSTGRES_PORT:-5432}:5432"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-maestro_user} -d ${POSTGRES_DB:-maestro_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
-
-  # Nginx reverse proxy - single entry point for the application
-  nginx:
-    build:
-      context: ./nginx
-      dockerfile: Dockerfile
-    image: maestro-nginx
-    container_name: maestro-nginx
-    ports:
-      - "${MAESTRO_PORT:-80}:80"
-    depends_on:
-      - backend
-      - frontend
+    profiles: ["maestro"]
     networks:
-      - maestro-network
-    restart: unless-stopped
+      - omn-network
 
-  backend:
+  maestro-nginx:
     build:
-      context: ./maestro_backend
+      context: ./maestro/nginx
       dockerfile: Dockerfile
-    image: maestro-backend
-    container_name: maestro-backend
+    image: omn-maestro-nginx
+    container_name: omn-maestro-nginx
+    ports:
+      - "${MAESTRO_PORT:-8080}:80"
     depends_on:
-      postgres:
+      - maestro-backend
+      - maestro-frontend
+    restart: unless-stopped
+    profiles: ["maestro"]
+    networks:
+      - omn-network
+
+  maestro-backend:
+    build:
+      context: ./maestro/maestro_backend
+      dockerfile: Dockerfile
+    image: omn-maestro-backend
+    container_name: omn-maestro-backend
+    depends_on:
+      maestro-postgres:
         condition: service_healthy
     volumes:
       - maestro-data:/app/ai_researcher/data
-      - ./maestro_model_cache:/root/.cache/huggingface
-      - ./maestro_datalab_cache:/root/.cache/datalab
-      - ./reports:/app/reports
-      - ./maestro_backend/data:/app/data
+      - ./data/maestro_model_cache:/root/.cache/huggingface
+      - ./data/maestro_datalab_cache:/root/.cache/datalab
+      - ./data/maestro_reports:/app/reports
+      - ./maestro/maestro_backend/data:/app/data
     working_dir: /app
     environment:
       - DEBUG_MESSENGER=true
@@ -61,142 +114,63 @@ services:
       - MAX_WORKER_THREADS=${MAX_WORKER_THREADS:-10}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-ERROR}
-      # CORS configuration for reverse proxy support
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-*}
-      # Allow all origins in development mode when using nginx proxy
       - ALLOW_CORS_WILDCARD=${ALLOW_CORS_WILDCARD:-true}
-      # PostgreSQL connection - uses environment variables
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-maestro_user}:${POSTGRES_PASSWORD:-maestro_password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-maestro_db}
-      # Admin credentials for initial setup
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-maestro_user}:${POSTGRES_PASSWORD:-maestro_password}@maestro-postgres:5432/${POSTGRES_DB:-maestro_db}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
-      # JWT Secret for authentication
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-secret-key-change-this}
+    restart: unless-stopped
+    profiles: ["maestro"]
     networks:
-      - maestro-network
-    # GPU support - uncomment the following lines if you have a GPU and nvidia-container-toolkit installed
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ['${BACKEND_GPU_DEVICE:-0}']  
-              capabilities: [gpu]
+      - omn-network
 
-  frontend:
+  maestro-frontend:
     build:
-      context: ./maestro_frontend
+      context: ./maestro/maestro_frontend
       dockerfile: Dockerfile
-      # No build args needed - using relative URLs through nginx proxy
-    image: maestro-frontend
-    container_name: maestro-frontend
-    # Frontend is now only accessible through nginx, not directly exposed
-    # ports:
-    #   - "${FRONTEND_HOST}:${FRONTEND_PORT}:${FRONTEND_INTERNAL_PORT}"
+    image: omn-maestro-frontend
+    container_name: omn-maestro-frontend
     depends_on:
-      - backend
-    networks:
-      - maestro-network
+      - maestro-backend
     environment:
-      # API URLs (optional - using relative URLs through nginx proxy by default)
       - VITE_SERVER_TIMEZONE=${VITE_SERVER_TIMEZONE:-UTC}
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-ERROR}
+    restart: unless-stopped
+    profiles: ["maestro"]
+    networks:
+      - omn-network
 
-  doc-processor:
+  maestro-doc-processor:
     build:
-      context: ./maestro_backend
+      context: ./maestro/maestro_backend
       dockerfile: Dockerfile
-    image: maestro-doc-processor  # Unique image name
-    container_name: maestro-doc-processor
+    image: omn-maestro-doc-processor
+    container_name: omn-maestro-doc-processor
     command: ["python", "-u", "services/background_document_processor.py"]
     working_dir: /app
     volumes:
       - maestro-data:/app/ai_researcher/data
-      - ./maestro_model_cache:/root/.cache/huggingface
-      - ./maestro_datalab_cache:/root/.cache/datalab
-      - ./reports:/app/reports
-      - ./maestro_backend/data:/app/data
+      - ./data/maestro_model_cache:/root/.cache/huggingface
+      - ./data/maestro_datalab_cache:/root/.cache/datalab
+      - ./data/maestro_reports:/app/reports
+      - ./maestro/maestro_backend/data:/app/data
     depends_on:
-      - backend
-    networks:
-      - maestro-network
+      - maestro-backend
     environment:
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=${LOG_LEVEL:-ERROR}
-      # PostgreSQL connection - same as backend
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-maestro_user}:${POSTGRES_PASSWORD:-maestro_password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-maestro_db}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ['${DOC_PROCESSOR_GPU_DEVICE:-0}']  
-              capabilities: [gpu]
-
-  # CLI service for document ingestion and management
-  cli:
-    build:
-      context: ./maestro_backend
-      dockerfile: Dockerfile
-    image: maestro-cli  # Unique image name
-    container_name: maestro-cli
-    working_dir: /app
-    volumes:
-      - maestro-data:/app/ai_researcher/data
-      - ./maestro_model_cache:/root/.cache/huggingface
-      - ./maestro_datalab_cache:/root/.cache/datalab
-      - ./reports:/app/reports
-      - ./maestro_backend/data:/app/data
-      # Mount a directory for bulk PDF ingestion
-      - ./pdfs:/app/pdfs  # Read-write mount for PDF files (allows deletion after processing)
-    depends_on:
-      - backend
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-maestro_user}:${POSTGRES_PASSWORD:-maestro_password}@maestro-postgres:5432/${POSTGRES_DB:-maestro_db}
+    restart: unless-stopped
+    profiles: ["maestro"]
     networks:
-      - maestro-network
-    environment:
-      - TZ=${TZ:-UTC}
-      - LOG_LEVEL=${LOG_LEVEL:-ERROR}
-      # PostgreSQL connection - same as backend
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-maestro_user}:${POSTGRES_PASSWORD:-maestro_password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-maestro_db}
-      # Performance settings from .env (optional, with defaults)
-      - TRANSFORMERS_VERBOSITY=${TRANSFORMERS_VERBOSITY:-error}
-      - TOKENIZERS_PARALLELISM=${TOKENIZERS_PARALLELISM:-false}
-      - TF_CPP_MIN_LOG_LEVEL=${TF_CPP_MIN_LOG_LEVEL:-3}
-      - PYTHONWARNINGS=${PYTHONWARNINGS:-ignore}
-    profiles:
-      - cli  # This service only runs when explicitly requested
-    # GPU support for CLI operations (embedding, etc.)
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ['${CLI_GPU_DEVICE:-0}']  
-              capabilities: [gpu]
-
-  # Optional: Add a service for local LLM if needed
-  # local-llm:
-  #   image: ghcr.io/ollama/ollama:latest
-  #   container_name: local-llm
-  #   volumes:
-  #     - ollama-data:/root/.ollama
-  #   ports:
-  #     - "${LOCAL_LLM_HOST}:${LOCAL_LLM_PORT}:${LOCAL_LLM_INTERNAL_PORT}"
-  #   restart: unless-stopped
-  #   # GPU support for local LLM - uncomment if needed
-  #   # deploy:
-  #   #   resources:
-  #   #     reservations:
-  #   #       devices:
-  #   #         - driver: nvidia
-  #   #           count: 1
-  #   #           capabilities: [gpu]
+      - omn-network
 
 volumes:
-  postgres-data:
+  maestro-postgres-data:
   maestro-data:
 
 networks:
-  maestro-network:
+  omn-network:
     driver: bridge
