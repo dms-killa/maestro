@@ -1,0 +1,14 @@
+# Local Research service — minimal, CPU-friendly dependency set.
+# No torch, no embeddings, no DB: retrieval is keyword-based and the model is
+# remote (served by Ollama/llama.cpp over an OpenAI-compatible API).
+
+fastapi>=0.110
+uvicorn[standard]>=0.27
+openai>=1.30           # async OpenAI-compatible client
+pydantic>=2.6
+httpx>=0.27            # optional web search/fetch
+mcp>=1.2               # Model Context Protocol server (FastMCP)
+
+# Dev/test
+pytest>=8.0
+pytest-asyncio>=0.23
